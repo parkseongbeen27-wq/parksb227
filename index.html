@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="1N4148의 제조사 자료와 다이오드 모델을 비교하는 전자공학 탐구 시뮬레이터">
+<title>다이오드 모델 연구실 | 1N4148</title>
+<link rel="stylesheet" href="style.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="top-inner">
+    <a class="brand" href="#models" aria-label="다이오드 모델 연구실 홈"><span class="brand-mark" aria-hidden="true">◀│</span><span>다이오드<span class="brand-light"> 연구실</span></span></a>
+    <span class="top-meta">전자공학 탐구 <span class="top-dot"></span> 1N4148</span>
+    <a class="source-link" href="https://www.vishay.com/docs/81857/1n4148.pdf" target="_blank" rel="noopener noreferrer">공식 데이터시트 ↗</a>
+  </div>
+</header>
+<main class="shell">
+  <section class="hero">
+    <div class="hero-copy">
+      <div class="eyebrow">반도체 소자 모델링 · 1N4148</div>
+      <h1>교과서의 다이오드 모델은<br>실제 부품과 얼마나 다를까?</h1>
+      <p>세 가지 모델의 계산 결과를 제조사 자료와 비교하고, 온도와 회로 조건에 따른 차이를 직접 확인해 보세요.</p>
+      <div class="hero-actions">
+        <button class="primary" data-jump="models">시뮬레이션 시작 <span aria-hidden="true">→</span></button>
+        <button class="hero-secondary" data-jump="theory">다이오드 원리 먼저 보기</button>
+      </div>
+    </div>
+    <div class="hero-visual" aria-hidden="true">
+      <canvas id="hero-chart" class="hero-canvas"></canvas>
+      <div class="hero-chart-caption"><span>순방향 I–V 특성 개념도</span><span>전압 →</span></div>
+    </div>
+  </section>
+  <nav class="tabs" aria-label="탐구 메뉴" role="tablist">
+    <button role="tab" aria-controls="models" id="tab-models" aria-selected="true" data-tab="models"><span class="tab-icon">⌁</span>모델 비교</button>
+    <button role="tab" aria-controls="temperature" id="tab-temperature" aria-selected="false" data-tab="temperature"><span class="tab-icon">°C</span>온도 분석</button>
+    <button role="tab" aria-controls="errors" id="tab-errors" aria-selected="false" data-tab="errors"><span class="tab-icon">Δ</span>오차 분석</button>
+    <button role="tab" aria-controls="circuit" id="tab-circuit" aria-selected="false" data-tab="circuit"><span class="tab-icon">↯</span>가상 회로</button>
+    <button role="tab" aria-controls="theory" id="tab-theory" aria-selected="false" data-tab="theory"><span class="tab-icon">◎</span>원리와 한계</button>
+  </nav>
+
+  <section id="models" class="panel" role="tabpanel" aria-labelledby="tab-models">
+    <div class="section-heading"><div><h2>다이오드 모델 비교</h2><p>같은 전류를 흐르게 할 때 필요한 다이오드 전압이 어떻게 달라지는지 확인합니다.</p></div><button class="ghost" id="reset-model">초기값 복원 ↺</button></div>
+    <div class="lab-grid">
+      <article class="card chart-card">
+        <div class="card-header"><div><h3>순방향 전류–전압 특성</h3><p>25°C 제조사 참조점과 교육용 모델</p></div><div class="segmented" aria-label="세로축 눈금"><button data-scale="log" aria-pressed="true">로그</button><button data-scale="linear" aria-pressed="false">선형</button></div></div>
+        <div class="legend" id="model-legend">
+          <label><input type="checkbox" data-series="ideal" checked><i class="dot ideal"></i>이상적</label>
+          <label><input type="checkbox" data-series="drop" checked><i class="dot drop"></i>전압강하</label>
+          <label><input type="checkbox" data-series="exp" checked><i class="dot exp"></i>지수형</label>
+          <label><input type="checkbox" data-series="ref" checked><i class="dot ref"></i>1N4148 참조점</label>
+        </div>
+        <div class="chart-wrap"><canvas id="model-chart" role="img" aria-label="다이오드 전압 V와 전류 mA 비교 그래프" tabindex="0"></canvas><div class="chart-tooltip" id="model-tooltip" hidden></div></div>
+        <p class="chart-note" id="model-note">로그 눈금에서는 0mA가 표시되지 않습니다. 표시 범위 밖의 전류는 그래프에서 잘립니다.</p>
+        <div class="mini-result"><span class="mini-label">선택 전류</span><select id="probe-current" aria-label="비교할 순방향 전류"><option value="0.1">0.1 mA</option><option value="1" selected>1 mA</option><option value="10">10 mA</option></select><span>다이오드 양단 전압 비교</span></div>
+        <div class="probe-grid" aria-live="polite">
+          <div><span class="probe-title"><i class="dot ideal"></i>이상적</span><strong id="probe-ideal">0.000 V</strong></div>
+          <div><span class="probe-title"><i class="dot drop"></i>전압강하</span><strong id="probe-drop">0.700 V</strong></div>
+          <div><span class="probe-title"><i class="dot exp"></i>지수형</span><strong id="probe-exp">—</strong></div>
+          <div><span class="probe-title"><i class="dot ref"></i>참조점</span><strong id="probe-ref">—</strong></div>
+        </div>
+      </article>
+      <aside class="card controls">
+        <h3>모델 설정</h3>
+        <p>변수를 바꾸면 그래프와 오차가 함께 갱신됩니다.</p>
+        <div class="control">
+          <div class="control-label"><label for="threshold">기준 전압 <span>V<sub>γ</sub></span></label><output id="threshold-out">0.70 V</output></div>
+          <input id="threshold" type="range" min="0.3" max="0.9" step="0.01" value="0.7">
+          <div class="range-ends"><span>0.30 V</span><span>0.90 V</span></div><small>일정 전압강하 모델의 도통 전압 가정</small>
+        </div>
+        <div class="control">
+          <div class="control-label"><label for="is-slider">역포화전류 <span>I<sub>S</sub></span></label><output id="is-out">1.00e−7 A</output></div>
+          <input id="is-slider" type="range" min="-15" max="-5" step="0.01" value="-7">
+          <div class="range-ends"><span>10⁻¹⁵ A</span><span>10⁻⁵ A</span></div><small>지수형 모델의 전류 크기를 조절하는 값. 로그 간격으로 변경합니다.</small>
+        </div>
+        <div class="control">
+          <div class="control-label"><label for="n-slider">이상계수 <span>n</span></label><output id="n-out">1.50</output></div>
+          <input id="n-slider" type="range" min="1" max="2" step="0.01" value="1.5">
+          <div class="range-ends"><span>1.00</span><span>2.00</span></div><small>전압에 따라 전류가 얼마나 빠르게 변하는지 조절합니다.</small>
+        </div>
+        <div class="formula-box"><span>지수형 계산식</span><div>I = I<sub>S</sub> (e<sup>V<sub>D</sub>/(nV<sub>T</sub>)</sup> − 1)</div><small>V<sub>T</sub> = 0.026 V 고정 (교육용 상온 근사)</small></div>
+        <div class="callout"><strong id="model-07">—</strong><span>현재 지수형 모델에서 V<sub>D</sub> = 0.7 V일 때의 계산 전류. 실제 허용 전류가 아닙니다.</span></div>
+      </aside>
+    </div>
+    <div class="three-grid model-cards">
+      <article class="card model-card"><span class="model-tag ideal-color">이상적 모델</span><h3>V<sub>D</sub> = 0 V</h3><p>순방향에서 완전히 도통하는 스위치로 단순화합니다. 전류는 연결된 회로에서 결정됩니다.</p></article>
+      <article class="card model-card"><span class="model-tag drop-color">일정 전압강하</span><h3>V<sub>D</sub> ≈ V<sub>γ</sub></h3><p>도통 중 일정한 전압이 떨어진다고 가정합니다. 간단한 회로 계산에 유용하지만 실제 경계 전압은 아닙니다.</p></article>
+      <article class="card model-card"><span class="model-tag exp-color">지수형 모델</span><h3>전류가 비선형 증가</h3><p>전압에 따른 연속적인 전류 변화를 표현합니다. 매개변수를 잘못 선택하면 오히려 오차가 커질 수 있습니다.</p></article>
+    </div>
+  </section>
+
+  <section id="temperature" class="panel" role="tabpanel" aria-labelledby="tab-temperature" hidden>
+    <div class="section-heading"><div><h2>온도가 달라지면?</h2><p>접합 온도(반도체 내부 경계의 온도) 25°C와 75°C의 대표 특성을 비교합니다.</p></div><a class="ghost" href="https://www.vishay.com/docs/81857/1n4148.pdf#page=2" target="_blank" rel="noopener noreferrer">원본 Fig. 2 ↗</a></div>
+    <div class="lab-grid">
+      <article class="card chart-card">
+        <div class="card-header"><div><h3>온도별 순방향 I–V 특성</h3><p>제조사 그래프의 근사 판독점 · 점선으로 연결</p></div></div>
+        <div class="legend"><label><input type="checkbox" id="show-25" checked><i class="dot ref"></i>25°C</label><label><input type="checkbox" id="show-75" checked><i class="dot warm"></i>75°C</label><label><input type="checkbox" id="show-fixed" checked><i class="dot drop"></i>고정 전압강하 모델</label></div>
+        <div class="chart-wrap"><canvas id="temperature-chart" role="img" aria-label="25도와 75도에서 전류별 순방향 전압 비교 그래프"></canvas></div>
+        <p class="chart-note">양의 전류만 로그 눈금으로 표시합니다. 점을 연결한 선은 탐구용 시각화이며 실측 곡선이 아닙니다.</p>
+      </article>
+      <aside class="card side-card">
+        <span class="section-kicker">동일 전류 비교</span><h3>온도가 높아지면 필요한 전압이 낮아집니다.</h3>
+        <label for="temp-current" class="field-label">순방향 전류</label><select id="temp-current"><option value="0.1">0.1 mA</option><option value="1">1 mA</option><option value="10" selected>10 mA</option></select>
+        <div class="temp-result"><div><span>25°C</span><strong id="temp-v25">—</strong></div><div><span>75°C</span><strong id="temp-v75">—</strong></div></div>
+        <div class="insight"><span>전압 변화 (75°C − 25°C)</span><strong id="temp-delta">—</strong></div>
+        <p>고정 전압강하 모델은 온도를 입력받지 않으므로 이러한 차이를 설명할 수 없습니다. 지수형 모델의 I<sub>S</sub>도 온도에 따라 달라질 수 있어, 여기서는 임의의 온도 공식을 추가하지 않았습니다.</p>
+      </aside>
+    </div>
+    <article class="card table-card">
+      <div class="card-header"><div><h3>온도별 참조 데이터</h3><p>Vishay 1N4148 문서 81857, Rev. 1.6 (2024-11-07), 2페이지 Fig. 2</p></div><button id="download-data" class="ghost">CSV 다운로드 ↓</button></div>
+      <div class="table-scroll"><table><thead><tr><th>순방향 전류</th><th>25°C 전압</th><th>75°C 전압</th><th>전압 차이 (75 − 25)</th></tr></thead><tbody id="temperature-table"></tbody></table></div>
+      <p class="chart-note">그래프를 다시 읽어 약 0.01 V 단위로 정리한 대표값입니다. 선 두께와 눈금 때문에 판독 오차가 있으며, 개별 부품을 직접 측정한 값이 아닙니다.</p>
+      <details><summary>9회차 기록과 재판독 결과 비교</summary><p>기존 기록의 데이터와 Appendix의 25°C 표기를 검토한 뒤 최신 공식 자료에서 다시 읽었습니다. 아래 기존 값은 학생 활동일지 기록이며 계산에는 사용하지 않습니다.</p><div class="table-scroll"><table><thead><tr><th>전류</th><th>기존 25°C</th><th>보완 25°C</th><th>기존 75°C</th><th>보완 75°C</th></tr></thead><tbody id="revision-table"></tbody></table></div></details>
+    </article>
+  </section>
+
+  <section id="errors" class="panel" role="tabpanel" aria-labelledby="tab-errors" hidden>
+    <div class="section-heading"><div><h2>모델은 얼마나 정확할까?</h2><p>25°C에서 동일한 순방향 전류의 전압을 기준으로 절대오차를 계산합니다.</p></div><button class="ghost" data-jump="models">매개변수 변경 ↗</button></div>
+    <div class="three-grid error-cards">
+      <article class="card metric"><span><i class="dot ideal"></i>이상적 모델</span><strong id="mae-ideal">—</strong><small>평균 절대오차</small></article>
+      <article class="card metric"><span><i class="dot drop"></i>일정 전압강하</span><strong id="mae-drop">—</strong><small>평균 절대오차</small></article>
+      <article class="card metric"><span><i class="dot exp"></i>지수형 모델</span><strong id="mae-exp">—</strong><small>평균 절대오차</small></article>
+    </div>
+    <div class="lab-grid">
+      <article class="card chart-card"><div class="card-header"><div><h3>전류별 절대오차</h3><p>단위 mV · 값이 낮을수록 참조점과 가까움</p></div></div><div class="legend"><span><i class="dot ideal"></i>이상적</span><span><i class="dot drop"></i>전압강하</span><span><i class="dot exp"></i>지수형</span></div><canvas id="error-chart" role="img" aria-label="세 모델의 전류별 절대 전압 오차 막대그래프"></canvas><p class="chart-note">평균 절대오차 = 각 전류에서의 절대오차 합 ÷ 3. 비교 조건(3개 참조점)에만 해당합니다.</p></article>
+      <aside class="card side-card">
+        <span class="section-kicker">현재 조건에서의 결과</span><h3 id="best-model">—</h3><p id="error-interpretation">—</p>
+        <div class="formula-box"><span>전압에 대한 역함수</span><div>V<sub>D</sub> = nV<sub>T</sub> ln(1 + I/I<sub>S</sub>)</div><small>전류는 A로 변환해 계산</small></div>
+        <h4>한 점을 맞춰 보면?</h4><p>1mA에서의 25°C 참조 전압을 기준으로 I<sub>S</sub>를 바꾸고, 나머지 두 지점의 오차를 확인하세요. 정밀 추정이 아니라 한 점을 맞추는 교육용 실험입니다.</p>
+        <button id="fit-model" class="primary full">1mA 기준으로 I<sub>S</sub> 조정</button>
+        <button id="baseline-model" class="ghost full">교육용 초기값으로 돌아가기</button>
+        <p id="fit-status" class="chart-note" aria-live="polite"></p>
+      </aside>
+    </div>
+    <article class="card table-card"><div class="card-header"><div><h3>모델별 전압과 오차</h3><p>전압(V) · 괄호 안 절대오차(mV)</p></div></div><div class="table-scroll"><table><thead><tr><th>전류(mA)</th><th>25°C 참조(V)</th><th>이상적</th><th>전압강하</th><th>지수형</th></tr></thead><tbody id="error-table"></tbody></table></div><p class="chart-note">전압은 소수 셋째 자리, 오차는 소수 첫째 자리로 표시합니다. 평균은 반올림 전 값으로 계산합니다.</p></article>
+  </section>
+
+  <section id="circuit" class="panel" role="tabpanel" aria-labelledby="tab-circuit" hidden>
+    <div class="section-heading"><div><h2>가상 직렬 회로</h2><p>전원, 저항, 다이오드를 한 줄로 연결한 회로에서 전류가 어떻게 달라지는지 확인합니다.</p></div><button id="reset-circuit" class="ghost">회로 초기값 ↺</button></div>
+    <div class="lab-grid">
+      <article class="card chart-card circuit-card"><div class="card-header"><div><h3>전원–저항–다이오드 직렬 연결</h3><p>전류의 크기는 회로 전체의 조건으로 결정됩니다.</p></div></div>
+        <canvas id="circuit-diagram" role="img" aria-label="직류 전원, 저항, 순방향 다이오드의 직렬 회로"></canvas>
+        <div class="circuit-formula"><strong>V<sub>S</sub> = I × R + V<sub>D</sub></strong><span>전원 전압 = 저항 전압 + 다이오드 전압</span></div>
+        <div class="three-grid circuit-results" aria-live="polite">
+          <div><span><i class="dot ideal"></i>이상적 모델</span><strong id="circuit-ideal">—</strong><small id="circuit-videal">—</small></div>
+          <div><span><i class="dot drop"></i>전압강하 모델</span><strong id="circuit-drop">—</strong><small id="circuit-vdrop">—</small></div>
+          <div><span><i class="dot exp"></i>지수형 모델</span><strong id="circuit-exp">—</strong><small id="circuit-vexp">—</small></div>
+        </div><p class="chart-note">지수형 회로의 작동점은 I × R + V<sub>D</sub>(I) = V<sub>S</sub>를 만족하는 전류를 반복 계산하여 찾았습니다. 이는 가상 모델이며 실제 회로 설계나 실험을 위한 값이 아닙니다.</p>
+      </article>
+      <aside class="card controls"><h3>회로 조건</h3><p>전원과 저항을 변경해 세 모델을 비교합니다.</p>
+        <div class="control"><div class="control-label"><label for="supply">전원 전압 V<sub>S</sub></label><output id="supply-out">5.00 V</output></div><input id="supply" type="range" min="0" max="5" step="0.05" value="5"><div class="range-ends"><span>0 V</span><span>5 V</span></div></div>
+        <div class="control"><div class="control-label"><label for="resistor">저항 R</label><output id="resistor-out">1000 Ω</output></div><input id="resistor" type="range" min="100" max="10000" step="100" value="1000"><div class="range-ends"><span>100 Ω</span><span>10 kΩ</span></div></div>
+        <div class="control"><div class="control-label"><label for="circuit-threshold">기준 전압 V<sub>γ</sub></label><output id="circuit-threshold-out">0.70 V</output></div><input id="circuit-threshold" type="range" min="0.3" max="0.9" step="0.01" value="0.7"><small>모델 비교 화면의 기준 전압과 연결되어 있습니다.</small></div>
+        <div class="formula-box"><span>전압강하 모델의 회로 전류</span><div>I = max(0, (V<sub>S</sub> − V<sub>γ</sub>)/R)</div></div>
+        <div class="preset-buttons"><button class="ghost" data-circuit-preset="5">5V / 1kΩ</button><button class="ghost" data-circuit-preset="0.5">0.5V / 1kΩ</button></div>
+        <div class="callout"><strong id="circuit-state">—</strong><span id="circuit-explanation">—</span></div>
+      </aside>
+    </div>
+  </section>
+
+  <section id="theory" class="panel" role="tabpanel" aria-labelledby="tab-theory" hidden>
+    <div class="section-heading"><div><h2>다이오드의 원리와 모델의 한계</h2><p>소자의 물리적 특성과 수학적 모델을 연결해 봅니다.</p></div></div>
+    <div class="two-grid">
+      <article class="card theory-card"><h3>PN 접합이란?</h3><p>전류를 운반할 수 있는 양전하처럼 행동하는 정공이 많은 P형과 전자가 많은 N형 반도체를 붙인 구조입니다. 경계에는 이동 가능한 전하가 줄어드는 공핍층과 내부 전기장이 생깁니다.</p>
+        <div class="pn-diagram" aria-label="P형과 N형 사이에 공핍층이 있는 개념도"><div class="pn-p"><b>P형</b><span>정공 + + +</span></div><div class="pn-depletion"><b>공핍층</b><span>전기장 ←</span></div><div class="pn-n"><b>N형</b><span>전자 − − −</span></div></div><p class="chart-note">개념도이며 실제 크기와 전하 분포는 단순화했습니다.</p>
+      </article>
+      <article class="card theory-card"><h3>전압을 어느 방향으로 걸까?</h3><div class="bias-row"><div class="bias-symbol forward">+ → −</div><div><h4>순방향 바이어스</h4><p>P형에 +, N형에 −를 연결하면 장벽과 공핍층이 줄어 전류가 잘 흐릅니다.</p></div></div><div class="bias-row"><div class="bias-symbol reverse">− ← +</div><div><h4>역방향 바이어스</h4><p>P형에 −, N형에 +를 연결하면 공핍층이 넓어집니다. 현실에서는 작은 누설전류가 흐르고 큰 역전압에서는 항복이 일어날 수 있습니다.</p></div></div></article>
+    </div>
+    <article class="card table-card"><div class="card-header"><div><h3>제조사 규격에서 확인한 실제 특성</h3><p>Vishay 1N4148, 문서 81857 Rev. 1.6, 2페이지 전기적 특성표</p></div></div>
+      <div class="table-scroll"><table class="spec-table"><thead><tr><th>특성</th><th>규격값</th><th>시험 조건</th><th>현재 모델</th></tr></thead><tbody>
+      <tr><td><b>역방향 누설전류</b><small>역방향에서 작게 흐르는 전류</small></td><td>최대 25 nA</td><td>V<sub>R</sub> = 20 V, T<sub>amb</sub> = 25°C</td><td>단순 모델은 0으로 가정. 지수식의 −I<sub>S</sub>는 근사이며 실제 누설전류를 재현하지 않음.</td></tr>
+      <tr><td><b>역방향 항복전압</b><small>역방향 전류가 급격히 늘어나는 전압</small></td><td>최소 100 V</td><td>I<sub>R</sub> = 100 μA, t<sub>p</sub> = 0.3 ms, t<sub>p</sub>/T = 0.01</td><td>세 모델 모두 항복 미반영</td></tr>
+      <tr><td><b>접합 커패시턴스</b><small>접합이 전하를 저장하는 성질</small></td><td>최대 4 pF</td><td>V<sub>R</sub> = 0 V, f = 1 MHz, V<sub>HF</sub> = 50 mV</td><td>미반영</td></tr>
+      <tr><td><b>역회복시간</b><small>순방향에서 역방향 전환 시 전류가 사라지는 데 걸리는 시간</small></td><td>최대 4 ns / 8 ns</td><td>4 ns: I<sub>F</sub> = 10 mA, V<sub>R</sub> = 6 V, i<sub>R</sub> = 0.1 I<sub>R</sub>, R<sub>L</sub> = 100 Ω<br>8 ns: I<sub>F</sub> = I<sub>R</sub> = 10 mA, i<sub>R</sub> = 1 mA</td><td>미반영</td></tr>
+      </tbody></table></div><p class="chart-note">규격은 특정 시험 조건에서의 최소/최대값입니다. 항복전압과 허용 역전압(75 V)은 다른 규격이며, 이 값으로 실제 고전압 실험을 수행하지 않습니다.</p>
+    </article>
+    <article class="card table-card"><h3>어떤 모델을 선택할까?</h3><div class="table-scroll"><table><thead><tr><th>모델</th><th>잘하는 것</th><th>한계</th><th>사용 목적</th></tr></thead><tbody><tr><td><i class="dot ideal"></i> 이상적</td><td>도통 상태와 방향 판단</td><td>전압강하·온도 등 미반영</td><td>빠른 회로 개념 이해</td></tr><tr><td><i class="dot drop"></i> 전압강하</td><td>손쉬운 직류 회로 계산</td><td>기준 전압 고정, 비선형성 미반영</td><td>간단한 회로 근사</td></tr><tr><td><i class="dot exp"></i> 지수형</td><td>연속적·비선형 I–V 표현</td><td>매개변수·온도·고전류·동적 특성의 한계</td><td>순방향 특성 변화 분석</td></tr></tbody></table></div></article>
+    <article class="card conclusion"><h3>탐구 결론</h3><p>실제 다이오드는 0.7V에서 갑자기 켜지는 스위치가 아닙니다. 전류가 연속적으로 변하고 온도에 따라서도 특성이 달라집니다. 교육용 매개변수가 부적절한 지수형 모델은 0.7V 모델보다 오차가 클 수 있으며, 한 점에 맞추면 결과가 개선될 수 있습니다. 모델의 선택은 정확도뿐 아니라 분석 목적, 가정, 필요한 계산의 복잡도를 함께 고려해야 합니다.</p><p>이 웹사이트는 제조사 특성 그래프의 근사 판독값과 교육용 계산식을 사용한 가상 탐구 자료입니다. 실제 소자를 직접 측정하거나 회로를 제작한 결과가 아닙니다.</p></article>
+    <article class="card quiz-card"><h3>스스로 확인하기</h3><p>결과를 직접 설명할 수 있는지 확인해 보세요.</p><div id="quiz-list"></div></article>
+  </section>
+
+  <section class="source-footer"><div><strong>자료 출처 및 제작 범위</strong><p>Vishay Semiconductors, <em>1N4148 Small Signal Fast Switching Diodes</em>, 문서 81857, Rev. 1.6 (2024-11-07), p. 2 · Fig. 2 및 전기적 특성표.</p><p>기존 1~10회차 탐구 기록을 바탕으로 11회차 계산·자료 판독을 보완하여 만든 교육용 웹 시뮬레이터. 학생의 직접 측정 및 배포 완료를 주장하지 않습니다.</p></div><a href="https://www.vishay.com/docs/81857/1n4148.pdf" target="_blank" rel="noopener noreferrer" class="ghost">공식 자료 보기 ↗</a></section>
+</main>
+<footer class="footer">1N4148 다이오드 모델 비교 · 교육용 시뮬레이션</footer>
+</body>
+</html>
